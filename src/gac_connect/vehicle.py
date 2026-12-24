@@ -9,10 +9,13 @@ The gateway has no plain "start" / "stop"; charging is gated through the schedul
   or the connector was unlocked): a one-time window to the charge limit starting at
   the next minute does (``restart_operation``), and charge now sent once charging has
   begun keeps it going past that window (Aion UT, 2026-10-17).
-* **resume schedule** — the last reported window, scheduled again. This is also
-  the only pause: the app has none, and with a schedule on the car blocks AC
-  charging outside the window (DC fast charging starts regardless). A one-time
-  window far ahead is acknowledged but not kept, so there is no open-ended pause.
+* **resume schedule** — the last reported window, scheduled again. With a
+  schedule on, the car blocks AC charging outside the window (DC fast charging
+  starts regardless). A one-time window far ahead is acknowledged but not kept,
+  so there is no open-ended pause.
+* **pause** — park the schedule on a short daily window (03:00–03:30 local):
+  charging is blocked at every other time until charge now or a real window
+  replaces it. This replaces the car's saved window.
 * **set window** — selected days repeat in loop mode (2), with times of day and
   calendar fields dated for the next occurrence; 127 is every day. No days (``weekly``
   0) is a one-time window, sent as the app's "once": mode 1 with dated calendar fields
@@ -182,6 +185,22 @@ def _next_minute(tz: ZoneInfo, now: datetime | None) -> datetime:
 def restart_operation(tz: ZoneInfo, now: datetime | None = None) -> dict:
     """Start a new charge once one has ended: one time to the charge limit from the next minute."""
     return {"chargingMode": MODE_SCHEDULED, "chargingEndType": END_AT_SOC, "startTime": _struct(_next_minute(tz, now))}
+
+
+# Fixed off-window used to park the schedule when pausing (03:00–03:30 local).
+_PAUSE_START = "03:00"
+_PAUSE_STOP = "03:30"
+
+
+def pause_operation(tz: ZoneInfo) -> dict:
+    """Park the schedule on a short daily window: the only pause the gateway offers.
+
+    There is no open-ended pause: with a schedule on, the car charges only
+    inside the window, so a daily 03:00–03:30 window blocks charging at every
+    other time until charge now (or a real window) replaces it. This replaces
+    the car's saved window, as the pre-0.5 pause did.
+    """
+    return window_operation(_PAUSE_START, _PAUSE_STOP, tz, weekly=127)
 
 
 def _build(sh: int, sm: int, eh: int, em: int, tz: ZoneInfo, weekly: int, end_type: int,

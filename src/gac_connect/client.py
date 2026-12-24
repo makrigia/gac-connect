@@ -888,6 +888,17 @@ class GacClient:
         """
         return await self._reservation(vin, vehicle.charge_now_operation(until_soc=until_soc))
 
+    async def charge_pause(self, vin: str) -> Any:
+        """Pause charging by parking the schedule on a short daily window.
+
+        The gateway has no open-ended pause (see ``vehicle.pause_operation``):
+        the car then charges only 03:00–03:30 local until ``charge_now`` or a
+        new window replaces the parked one. Restores the pre-0.5 API that the
+        HA integration's pause button, charge switch and charge_pause service
+        call.
+        """
+        return await self._reservation(vin, vehicle.pause_operation(self._zone()))
+
     async def restart_charging(self, vin: str) -> Any:
         """Start a new charge once one has ended: one time to the charge limit from the next minute.
 
