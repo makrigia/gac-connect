@@ -142,6 +142,7 @@ class GacClient:
         material: Material | None = None,
         limiter: Limiter | None = None,
         timezone: str | None = None,
+        app_version: str | None = None,
     ) -> None:
         if region not in REGIONS:
             raise RegionError(f"unknown region {region!r}; known: {', '.join(REGIONS)}")
@@ -154,6 +155,11 @@ class GacClient:
         if timezone is not None:
             self._zone()      # a zone the caller named is checked now, not at the first window
         self._http = http
+        # The version advertised to the gateway (fnc-fnc-os-version-type).
+        # GAC refuses SMS code sends from clients advertising an old app
+        # version (see const.APP_VERSION); a caller whose official app is
+        # newer can state its version here instead of waiting for a release.
+        self._app_version = (app_version or "").strip() or APP_VERSION
         self._store = store or MemoryStore()
         # Each profile (GAC International, or a separate national app like My AION UK)
         # has its own key material; the region picks which bundle to load.
@@ -314,7 +320,7 @@ class GacClient:
         wrapper, _, _ = encrypt_envelope(body, self._m.main.public)
         headers = {
             "user-agent": USER_AGENT, "fnc-app-type": "android", "locale": "en",
-            "fnc-fnc-os-version-type": APP_VERSION, "fnc-app-id": MAIN_APP_ID,
+            "fnc-fnc-os-version-type": self._app_version, "fnc-app-id": MAIN_APP_ID,
             "fnc-timestamp": _now_ms(), "region": self.region,
             "fnc-client-timezone": self.timezone, "fnc-requestId": _request_id(),
             "content-type": "application/json; charset=utf-8",
@@ -334,7 +340,7 @@ class GacClient:
         )
         headers = {
             "user-agent": USER_AGENT, "fnc-app-type": "android", "locale": "en",
-            "fnc-fnc-os-version-type": APP_VERSION, "fnc-request-id": _request_id(),
+            "fnc-fnc-os-version-type": self._app_version, "fnc-request-id": _request_id(),
             "content-type": "application/json; charset=utf-8", "fnc-version": IOV_VERSION,
             "fnc-app-id": self._iov_app_id, "fnc-timestamp": _now_ms(),
             "fnc-icv-timezone": self.timezone,
