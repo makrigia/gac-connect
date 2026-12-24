@@ -124,7 +124,7 @@ REGIONS: Final[dict[str, dict[str, str]]] = {
 DEFAULT_REGION: Final = "AU"
 
 # Header identity the gateway expects (Android client profile).
-APP_VERSION: Final = "2.0.25"
+APP_VERSION: Final = "2.0.36"
 MAIN_APP_ID: Final = "app-android"
 IOV_APP_ID: Final = "2"
 # IoV subsystem app id, per profile. GAC International runs the IoV subsystem
